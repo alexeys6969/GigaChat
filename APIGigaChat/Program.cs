@@ -1,4 +1,5 @@
-﻿using APIGigaChat.Models.Response;
+﻿using APIGigaChat.Models;
+using APIGigaChat.Models.Response;
 using Newtonsoft.Json;
 using System.Text.Json.Serialization;
 
@@ -12,6 +13,20 @@ namespace APIGigaChat
         static async Task Main(string[] args)
         {
             string Token = await GetToken(ClientId, AuthorizationKey);
+
+            if(Token == null)
+            {
+                Console.WriteLine("Не удалось получить токен");
+                return;
+            }
+
+            while(true)
+            {
+                Console.Write("Сообщение");
+                string Message = Console.ReadLine();
+                ResponseMessage Answer = await GetAnswer(Token, Message);
+                Console.WriteLine("Ответ: " + Answer.choices[0].message.content);
+            }
         }
 
         public static async Task<string> GetToken(string rqUID, string bearer)
