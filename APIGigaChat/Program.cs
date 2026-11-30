@@ -1,4 +1,5 @@
-﻿using Newtonsoft.Json;
+﻿using APIGigaChat.Models.Response;
+using Newtonsoft.Json;
 using System.Text.Json.Serialization;
 
 namespace APIGigaChat
@@ -7,6 +8,11 @@ namespace APIGigaChat
     {
         static string ClientId = "01a22c8d-ba65-7c23-98eb-08d8d5824c93";
         static string AuthorizationKey = "MDFhMjJjOGQtYmE2NS03YzIzLTk4ZWItMDhkOGQ1ODI0YzkzOjc0MjJkNGE3LTJiZTAtNDVjMC1iM2NjLWNkYjY1YWZkNTEwOQ==";
+
+        static async Task Main(string[] args)
+        {
+            string Token = await GetToken(ClientId, AuthorizationKey);
+        }
 
         public static async Task<string> GetToken(string rqUID, string bearer)
         {
@@ -41,6 +47,45 @@ namespace APIGigaChat
                 }
             }
             return ReturnToken;
+        }
+
+        public static async Task<ResponseMessage> GetAnswer(string token, string message)
+        {
+            ResponseMessage responseMessage = null;
+            string url = "https://api.giga.chat/v1/chat/completions";
+            using (HttpClientHandler Handler = new HttpClientHandler())
+            {
+                Handler.ServerCertificateCustomValidationCallback = (message, cert, chain, sslPolicyErrors) => true;
+                using (HttpClient Client = new HttpClient(Handler))
+                {
+                    HttpRequestMessage Request = new HttpRequestMessage(HttpMethod.Post, url);
+                    Request.Headers.Add("Accept", "application/json");
+                    Request.Headers.Add("Authorization", $"Bearer {token}");
+                    Request DataRequest = new Request()
+                    {
+                        model = "GigaChat",
+                        stream = false,
+                        repetition_penalty = 1,
+                        messages = new List<Request.Message>()
+                        {
+                            new Request.Message()
+                            {
+                                role = "user",
+                                content = message
+                            }
+                        }
+                    };
+                    string JsonContent = JsonConvert.SerializeObject(DataRequest);
+                    Request.Content = new StringContent(JsonContent, System.Text.Encoding.UTF8, "application/json");
+                    HttpResponseMessage Response = await Client.SendAsync(Request);
+                    if (Response.IsSuccessStatusCode)
+                    {
+                        string ResponseContent = await Response.Content.ReadAsStringAsync();
+                        responseMessage = JsonConvert.DeserializeObject<ResponseMessage>(ResponseContent);
+                    }
+                }
+            }
+            return responseMessage;
         }
     }
 }
